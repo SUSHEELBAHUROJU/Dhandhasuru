@@ -1,0 +1,100 @@
+2. Retailer functions (what retailer must be able to do)
+Onboarding & Profile
+
+Register Retailer
+
+Inputs: business name, owner name, phone, email, basic address
+
+Output: retailer account created (pending KYC)
+
+Side effects: create user, send OTP
+
+Submit KYC
+
+Inputs: PAN, GST (if any), Aadhaar or govt ID, bank account info, KYC docs (images)
+
+Output: KYC status = pending → completed/rejected
+
+Validations: file formats, mandatory fields
+
+Side effects: event kyc.submitted
+
+View KYC Status & History
+
+Function: get current KYC result and previous submissions
+
+Update Bank Details
+
+Inputs: account number, IFSC, account holder name
+
+Validation: basic structure, optional micro-deposit verification
+
+Side effects: event bank.updated
+
+Credit & Limits
+
+Apply for Credit
+
+Inputs: request (if manual step), business info
+
+Output: credit application record created
+
+Side effects: triggers credit scoring
+
+View Credit Limit & Usage
+
+Function: show total limit, available limit, exposures (open invoices), utilization %
+
+Acceptance: reflect reservations instantly after supplier invoice reserve
+
+View Credit History
+
+Function: historical limits, adjustments, defaults, repayments
+
+Invoices & Payments
+
+View Invoices
+
+Function: list invoices (issued to retailer), statuses (reserved, dispatched, due, paid, disputed)
+
+Acceptance: must show POD, amounts, due dates
+
+Make Payment
+
+Inputs: invoice id, payment method (UPI/Bank/Third-party/Manual)
+
+Function: initiate payment or mark as paid (with proof)
+
+Side effects: ledger entries, release exposures
+
+Validation: sufficient funds (if simulated), payment receipt upload
+
+Partial Payment
+
+Function: allow partial payment with allocation to invoices
+
+Side effects: reduce exposure proportionally, generate payment entry
+
+View Repayment Schedule (if loan converted)
+
+Function: show EMI schedule, outstanding instalments, due dates
+
+Disputes & Support
+
+Open Dispute
+
+Inputs: invoice id, reason, supporting docs
+
+Side effects: pause guarantee activation & payouts until resolved
+
+Acceptance: ticket created, status trackable
+
+View Notifications & Reminders
+
+Function: show payment reminders, KYC messages, support replies
+
+Account Security
+
+View Audit Trail
+
+Function: show actions they performed (important for transparency)

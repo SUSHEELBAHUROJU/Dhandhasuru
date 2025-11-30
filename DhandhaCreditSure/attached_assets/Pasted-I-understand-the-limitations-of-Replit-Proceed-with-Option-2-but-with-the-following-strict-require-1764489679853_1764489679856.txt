@@ -1,0 +1,202 @@
+I understand the limitations of Replit.
+Proceed with Option 2, but with the following strict requirements:
+
+✔️ BUILD THE MVP AS A “MICROSERVICE-READY MODULAR MONOLITH”
+
+This means:
+
+1. One Replit project → multiple clearly separated modules:
+/services/auth_service
+/services/kyc_service
+/services/credit_scoring_service
+/services/guarantee_engine
+/services/invoice_service
+/services/fintech_connector
+/services/payments_service
+/services/ledger_service
+/services/notifications_service
+/services/admin_service
+
+
+Each module must have:
+
+its own FastAPI router
+
+its own data models (SQLAlchemy)
+
+its own service layer
+
+its own business logic
+
+NO shared logic inside random directories
+
+only shared utilities (logging, config, db session factory)
+
+Later I will split each module into a real microservice with Docker — so structure it exactly like a microservice, only running in one process for now.
+
+✔️ Use “in-memory event bus abstraction” instead of Kafka
+
+Create:
+
+/core/event_bus.py
+
+
+It should support:
+
+publish(event_name, payload)
+
+subscribe(event_name, handler)
+
+Use it to model all event flows:
+
+kyc.completed
+
+credit.approved
+
+invoice.created
+
+exposure.reserved
+
+guarantee.activated
+
+loan.requested
+
+loan.approved
+
+Later I will replace event_bus.py with Kafka brokers without touching service logic.
+
+✔️ Build full Postgres schema using SQLAlchemy + Alembic
+
+Even inside Replit, structure everything exactly as if we're preparing for a real DB.
+
+All models must reflect the real system:
+
+users
+
+retailers
+
+suppliers
+
+credit_limits
+
+invoices
+
+exposures
+
+guarantee_events
+
+loan_requests
+
+ledger_entries
+
+✔️ Implement ALL business logic from the original microservices plan
+
+Even if running in one process.
+
+Specifically:
+
+Retailer onboarding + KYC (mock provider)
+
+Credit scoring (rule-based mock)
+
+Credit limit assignment
+
+Supplier invoice creation
+
+Guarantee reserve logic
+
+Due-date simulation + guarantee activation
+
+Fintech loan conversion (mock API)
+
+Ledger entries for every event
+
+Role-based auth (JWT) for all dashboards
+
+✔️ Build 4 separate frontends inside Replit (monorepo OK)
+
+Retailer (mobile-responsive React)
+
+Supplier dashboard
+
+Fintech/NBFC dashboard
+
+Admin dashboard
+
+Each dashboard must call only its allowed API routes via JWT + RBAC.
+
+✔️ THE MOST IMPORTANT PART
+
+Although this MVP runs as a single process on Replit:
+
+YOU MUST DESIGN IT SO THAT I CAN LATER:
+
+extract each folder in /services/*
+
+add its own Dockerfile
+
+deploy it as a real microservice
+
+connect them via Kafka instead of in-memory event bus
+
+swap mock adapters with real integrations (KYC/banking/payments)
+
+This means:
+
+Do NOT:
+
+intertwine code between services
+
+share state outside the DB
+
+create business logic in controllers
+
+call one service function directly from another
+
+Do:
+
+keep strict module boundaries
+
+communicate through event_bus
+
+keep business logic inside its own service folder
+
+maintain clean separation of concerns
+
+✔️ Deliverables Required
+
+Modular-monolith Replit codebase with strict microservice boundaries
+
+Event bus abstraction (easily replaceable with Kafka later)
+
+Full API routes for every service (FastAPI routers)
+
+Postgres schema + migrations (Alembic)
+
+All dashboards (React frontends)
+
+End-to-end demo flow:
+
+Onboard retailer
+
+Assign credit
+
+Supplier creates invoice
+
+Reserve credit
+
+Simulate default
+
+Guarantee activates
+
+Fintech loan conversion
+
+Runbook + documentation showing how this structure maps to future microservices
+
+✔️ Clarification
+
+Do NOT rewrite the architecture.
+
+Do NOT downgrade to a JavaScript monolith.
+
+Build the Python system exactly as described — just packaged into a single runtime for Replit.

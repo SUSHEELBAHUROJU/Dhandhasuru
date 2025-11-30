@@ -1,0 +1,516 @@
+Table of contents
+
+Common / Platform services
+
+Retailer functions
+
+Supplier / Distributor functions
+
+Fintech / NBFC partner functions
+
+Admin / Ops functions
+
+Core platform engine functions (guarantee, ledger, credit, invoice, payments, reconciliation, notifications)
+
+Data & audit functions
+
+System / operational functions
+
+Acceptance criteria (summary)
+
+1. Common / Platform services (shared utilities)
+
+Authentication & Authorization
+
+Function: register user (store credentials, role)
+
+Function: login (validate credentials, issue session/token)
+
+Function: logout (invalidate session/token)
+
+Function: refresh token (issue new token)
+
+Function: role-check (assert allowed actions)
+
+Validations: password policy, account lockout on brute force
+
+Side effects: audit log entry for auth events
+
+User Profile Management
+
+Function: view profile (return user metadata)
+
+Function: update profile (name, contact, business address)
+
+Function: upload profile documents (store metadata, validate file types)
+
+Acceptance: updated info reflected in UI and downstream services
+
+Document Storage & Retrieval
+
+Function: store document (return secure id)
+
+Function: retrieve document (authorized access, signed URL)
+
+Validations: content-type, file size, virus scan (if available)
+
+Side effects: store metadata (uploader, timestamp)
+
+Event Bus Abstraction
+
+Function: publish(event_name, payload, correlation_id)
+
+Function: subscribe(event_name, handler)
+
+Acceptance: no direct service coupling — all flows via events
+
+Notification Service
+
+Function: send SMS/WhatsApp/email/push (templated)
+
+Function: schedule reminders (retry & escalation)
+
+Function: view notification logs / status
+
+Validation: template variables, rate limits
+
+2. Retailer functions (what retailer must be able to do)
+Onboarding & Profile
+
+Register Retailer
+
+Inputs: business name, owner name, phone, email, basic address
+
+Output: retailer account created (pending KYC)
+
+Side effects: create user, send OTP
+
+Submit KYC
+
+Inputs: PAN, GST (if any), Aadhaar or govt ID, bank account info, KYC docs (images)
+
+Output: KYC status = pending → completed/rejected
+
+Validations: file formats, mandatory fields
+
+Side effects: event kyc.submitted
+
+View KYC Status & History
+
+Function: get current KYC result and previous submissions
+
+Update Bank Details
+
+Inputs: account number, IFSC, account holder name
+
+Validation: basic structure, optional micro-deposit verification
+
+Side effects: event bank.updated
+
+Credit & Limits
+
+Apply for Credit
+
+Inputs: request (if manual step), business info
+
+Output: credit application record created
+
+Side effects: triggers credit scoring
+
+View Credit Limit & Usage
+
+Function: show total limit, available limit, exposures (open invoices), utilization %
+
+Acceptance: reflect reservations instantly after supplier invoice reserve
+
+View Credit History
+
+Function: historical limits, adjustments, defaults, repayments
+
+Invoices & Payments
+
+View Invoices
+
+Function: list invoices (issued to retailer), statuses (reserved, dispatched, due, paid, disputed)
+
+Acceptance: must show POD, amounts, due dates
+
+Make Payment
+
+Inputs: invoice id, payment method (UPI/Bank/Third-party/Manual)
+
+Function: initiate payment or mark as paid (with proof)
+
+Side effects: ledger entries, release exposures
+
+Validation: sufficient funds (if simulated), payment receipt upload
+
+Partial Payment
+
+Function: allow partial payment with allocation to invoices
+
+Side effects: reduce exposure proportionally, generate payment entry
+
+View Repayment Schedule (if loan converted)
+
+Function: show EMI schedule, outstanding instalments, due dates
+
+Disputes & Support
+
+Open Dispute
+
+Inputs: invoice id, reason, supporting docs
+
+Side effects: pause guarantee activation & payouts until resolved
+
+Acceptance: ticket created, status trackable
+
+View Notifications & Reminders
+
+Function: show payment reminders, KYC messages, support replies
+
+Account Security
+
+View Audit Trail
+
+Function: show actions they performed (important for transparency)
+
+3. Supplier / Distributor functions
+Onboarding & Profile
+
+Register Supplier
+
+Inputs: business details, bank account, TIN/GST, contact person
+
+Output: supplier profile, onboarding status
+
+Side effects: KYC verification triggers
+
+Verify Bank Details
+
+Function: upload bank proof, micro-deposit or manual verification
+
+Manage Team Users
+
+Function: add/edit subordinate users (billing clerk, operations) with roles
+
+Invoicing & Orders
+
+Create Invoice / Bill
+
+Inputs: retailer id, items (SKU, qty, price), taxes (GST/HSN), discounts, due date, payment mode (cash/platform_credit)
+
+Outputs: invoice record, reserve exposure if platform_credit
+
+Validations: retailer credit availability, item validation
+
+Side effects: exposure reserved, ledger invoice.created
+
+Edit / Cancel Invoice (before dispatch)
+
+Function: allow changes while invoice is draft
+
+Side effects: update exposures if changed
+
+Upload POD / Dispatch
+
+Inputs: POD images, shipping reference
+
+Side effects: mark invoice dispatched, ledger event
+
+View Invoice Status & Payment
+
+Function: show outstanding invoices, settled invoices, reconciliation data
+
+Request Settlement / Payout Status
+
+Function: view scheduled payouts (net of fees), status of payout (pending/paid)
+
+Acceptance: settlement statements downloadable
+
+Credit Exposure & Risk
+
+View Retailer Credit Profile
+
+Function: see retailer’s available limit, past defaults, limit utilization (read-only)
+
+Note: supplier sees only what platform permits (no sensitive PII)
+
+Dispute Invoice / Raise Claim
+
+Function: raise dispute if delivery issues; attach evidence
+
+Side effects: pause payout until resolution
+
+Reconciliation & Reporting
+
+Download Statements
+
+Function: generate periodic statements (CSV/Excel) for payments/fees/commissions
+
+Integration Hooks
+
+Function: webhook to POS/ERP for invoice delivered/payout received (configurable)
+
+4. Fintech / NBFC partner functions
+Partner Onboarding & Credentials
+
+Register Fintech Partner
+
+Inputs: company details, API credentials, settlement bank
+
+Output: partner account with API keys/webhook setup
+
+Loan Conversion Workflow
+
+Receive Loan Conversion Request
+
+Function: accept a claim payload (invoice, retailer data, risk metadata)
+
+Side effects: partner makes underwriting decision
+
+Approve / Decline Loan Request
+
+Inputs: decision + details (loan amount, interest, tenure, EMI plan)
+
+Side effects: platform records approval/decline; if approved, funds disbursed per agreed path
+
+Provide EMI Schedule
+
+Function: provide schedule with instalments, due dates, amounts, fees
+
+Acceptance: must be idempotent (multiple approvals should not create duplicate schedule)
+
+Send Repayment Callbacks
+
+Function: notify platform of repayment events, partial/full payments
+
+Side effects: ledger updates, exposures adjusted
+
+Provide Settlement/Remittance Reports
+
+Function: bulk reports for reconciliations (CSV/JSON)
+
+5. Admin / Ops functions
+User & Partner Management
+
+Approve / Reject KYC
+
+Function: manual override or review queue for KYC submissions
+
+Assign / Adjust Credit Limits
+
+Function: override automated limits; set hard/soft caps and expiry
+
+Manage Suppliers / Retailers
+
+Function: enable/disable accounts, set flags (blacklist, watchlist)
+
+Dispute Resolution
+
+View & Resolve Disputes
+
+Function: review evidence, mark outcome (approve/partial/reject), trigger payout or reversal
+
+Manual Guarantee Activation / Reversal
+
+Function: trigger payout or roll back in case of error
+
+Side effects: ledger reversal entries
+
+Settlement Operations
+
+Run Reconciliation
+
+Function: execute batch reconciliation, compute net payouts, create settlement records
+
+Side effects: supplier payout scheduling
+
+View KPI Dashboards
+
+Function: see GMV, exposures, default rate, recovery rate, pending disputes
+
+Audit Logs & Compliance
+
+Function: search audit trails, export records for compliance
+
+Configure Notification Templates & SLA
+
+Function: manage reminders cadence, escalation settings
+
+6. Core platform engine functions (domain-focused)
+Credit Scoring & Limiting
+
+Ingest Data for Scoring
+
+Function: take bank/GST/transaction data (mock) and preprocess
+
+Evaluate Score (rule-based initially)
+
+Function: compute score, rules fired, risk flags
+
+Propose Limit
+
+Output: recommended limit + rationale
+
+Apply Limit
+
+Function: persist limit, set available amount, log rationale
+
+Adjust Limit Dynamically
+
+Function: increase/decrease based on payments/performance
+
+Guarantee Engine
+
+Reserve Exposure
+
+Inputs: invoice amount, retailer id
+
+Output: secure reserved amount against limit_available
+
+Side effects: ledger entry exposure.reserved, notify supplier/retailer
+
+Validation: idempotency (reserve twice must not double reserve)
+
+Release Exposure
+
+Inputs: invoice payment or cancellation
+
+Side effects: ledger exposure.released, restore available limit
+
+Activate Guarantee
+
+Trigger: non-payment at due date
+
+Function: pay supplier (per SLA), create claim to fintech
+
+Side effects: ledger guarantee.activated, notify parties
+
+Provisioning / Write-off
+
+Function: create provisioning entries for expected losses, mark write-off after collection failure
+
+Side effects: accounting entries
+
+Invoice & Billing Engine
+
+Create / Validate Invoice
+
+Function: generate invoice id, validate tax computations
+
+Invoice Lifecycle Transitions
+
+Functions: draft → issued → dispatched → due → overdue → paid → closed
+
+Partial Payment & Reconciliation
+
+Function: accept part-payments, allocate amounts across items/invoices
+
+Payments Engine
+
+Initiate Payout to Supplier
+
+Function: compute net amount (invoice - fees), call payout adapter (mock)
+
+Accept Payment from Retailer
+
+Function: record payment, verify receipt, allocate to exposures/invoices
+
+Idempotent Payment Handling
+
+Function: protect against double webhook calls
+
+Fintech Connector
+
+Create Loan Request
+
+Function: assemble payload and send to fintech (mock or real)
+
+Handle Fintech Responses
+
+Function: accept approval/decline and create EMI schedule or escalate
+
+Reconciliation Engine
+
+Match Payments to Invoices
+
+Function: exact match or fuzzy (amount/date)
+
+Generate Settlement Batches
+
+Function: produce daily/periodic settlement files and mark payments as paid
+
+Adjustments & Reversals
+
+Function: process refunds and reversals with audit trail
+
+7. Data & audit functions
+
+Append-only Ledger
+
+Function: record every monetary/guarantee/exposure event as immutable entry
+
+Details captured: event type, amount, references, actor, correlation id, timestamp
+
+Audit Logging
+
+Function: record admin actions, manual overrides, dispute resolutions
+
+Proof Storage
+
+Function: store POD/receipts/KYC docs with tamper metadata (hash, timestamp)
+
+Reporting & Export
+
+Function: export transactions, GST reports, reconciliation files
+
+8. System / operational functions
+
+Scheduler & Cron Jobs
+
+Function: due-date sweeps, reminder send, auto-activation checks
+
+Health Checks & Status
+
+Function: service health endpoints, dependency checks (DB, event bus)
+
+Metrics & Alerts
+
+Function: gather KPI metrics and trigger alerts for anomalies
+
+Backup & Restore
+
+Function: DB backups and restore test procedures
+
+Config & Secrets Management
+
+Function: rotate keys, manage environment configs
+
+9. Acceptance criteria (per function / general)
+
+For each function above ensure:
+
+Functional correctness: performs the intended business operation in all normal cases.
+
+Validation & error handling: rejects invalid inputs with meaningful errors and logs.
+
+Idempotency where needed: reserve, payout, and webhook handlers must be idempotent.
+
+Auditability: create ledger/audit entry for each money-related or manual override action.
+
+Security & access control: only permitted roles can perform actions; sensitive fields encrypted at rest.
+
+Observability: errors, latencies and KPI-relevant events are logged/metricized.
+
+Test coverage: unit test for business logic, integration test for flow-critical sequences, and a smoke test for the end-to-end happy path (onboard → invoice → reserve → default → activate → loan → repay).
+
+Quick reference: critical flows & their minimal function list
+
+Onboard retailer: Register → Submit KYC → KYC validation → Credit scoring → Assign limit
+
+Supplier Invoice (credit): Create invoice → Validate limit → Reserve exposure → Dispatch & POD → Due-date check → Collect or activate guarantee
+
+Guarantee activation: detect overdue → activate guarantee → payout supplier → create loan request → fintech approval → repayment → release exposure
+
+Reconciliation: match payments → create settlement → reconcile fees → post ledger entries

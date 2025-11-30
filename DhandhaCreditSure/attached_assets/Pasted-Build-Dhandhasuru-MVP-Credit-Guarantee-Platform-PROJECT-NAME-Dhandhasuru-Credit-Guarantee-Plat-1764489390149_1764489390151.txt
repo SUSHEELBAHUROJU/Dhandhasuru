@@ -1,0 +1,272 @@
+Build Dhandhasuru MVP (Credit Guarantee Platform)
+
+PROJECT NAME: Dhandhasuru — Credit Guarantee Platform for Indian Retailers (MVP)
+
+OVERVIEW / GOAL
+Build a production-grade MVP of Dhandhasuru: a B2B credit-guarantee platform where suppliers can sell inventory on credit to retailers while the platform guarantees payment to suppliers. If a retailer defaults, the platform triggers loan conversion via a fintech/NBFC partner. The MVP must demonstrate the full business flow, be secure, testable, containerized, and horizontally scalable.
+
+1) High-level requirements (what MUST be delivered)
+
+Core end-to-end flow: Retailer onboarding & KYC → credit scoring/limit assignment → supplier creates invoice (platform_credit) → guarantee reserve → due-date non-payment → guarantee activation → loan request to fintech connector (mock acceptable) → recovery/repayment update.
+
+Four user interfaces: Retailer (mobile-first), Supplier (web), Fintech/NBFC partner (web), Admin (web).
+
+Python microservices backend (FastAPI), containerized, with OpenAPI docs.
+
+Postgres DB with Alembic migrations; Docker + k8s (Helm/simple manifests); CI pipeline (GitHub Actions).
+
+Tests: unit + integration smoke tests + contract tests.
+
+Documentation: README, runbook for operations, API docs, deployment instructions.
+
+2) Tech stack (use exactly this)
+
+Backend (microservices)
+
+Language & framework: Python 3.x + FastAPI (async)
+
+ORM & migrations: SQLAlchemy (async) + Alembic
+
+Event streaming: Kafka (preferred) or RabbitMQ for events
+
+Task queue: Celery (with Redis/RabbitMQ) for background tasks (or FastAPI background tasks for light jobs)
+
+Cache: Redis
+
+DB: PostgreSQL
+
+Container: Docker
+
+Auth: OAuth2 / JWT with RBAC
+
+Testing: pytest, httpx (async), contract tests
+
+Frontend
+
+Retailer mobile app: React Native (or Flutter if you prefer, but choose React Native)
+
+Web dashboards (Supplier, Fintech, Admin): React + Vite, Tailwind CSS
+
+State & server state: React Query (or Redux Toolkit + RTK Query if needed)
+
+Charts: Recharts (or similar)
+
+Infra / Observability
+
+Cloud: AWS / GCP / Azure (pick one). Use managed Postgres and managed Kafka if available for speed.
+
+Orchestration: Kubernetes + Helm
+
+Monitoring: Prometheus + Grafana, logging via ELK/EFK, Sentry for error tracking
+
+CI/CD: GitHub Actions
+
+3) Microservices (name, responsibility, primary endpoints & events)
+
+Build each as an independent FastAPI service with its own DB schema (or clearly separated schemas).
+
+Auth Service
+
+Responsibilities: user management, JWT/refresh tokens, RBAC
+
+Endpoints: /login, /refresh, /users
+
+Events: user.created
+
+Onboarding & KYC Service
+
+Responsibilities: KYC docs, PAN/GST checks, mock bank connection
+
+Endpoints: /kyc/submit, /kyc/status
+
+Events: kyc.completed
+
+Credit Scoring Service
+
+Responsibilities: ingest bank/GST data (mock), run rule-based scoring, propose credit limit
+
+Endpoints: /score/{retailer_id}, /limit/approve
+
+Events: credit.approved
+
+Invoice & Settlement Service
+
+Responsibilities: invoice creation, POD upload, due-date tracking, settlement batches
+
+Endpoints: /invoices, /invoices/{id}/pod, /settlements/run
+
+Events: invoice.created, invoice.due
+
+Guarantee Engine
+
+Responsibilities: reserve exposures, activate guarantees, trigger payouts
+
+Endpoints: /guarantee/reserve, /guarantee/activate, /exposures/{retailer_id}
+
+Events: exposure.reserved, guarantee.activated, exposure.released
+
+Fintech Connector
+
+Responsibilities: send loan conversion requests to NBFC (mockable), receive approval/decline, record EMI schedule
+
+Endpoints: /loan-request, /loan-status
+
+Events: loan.requested, loan.approved, loan.declined
+
+Payments Service
+
+Responsibilities: process payouts and merchant receipts (mock integration with payment gateway)
+
+Endpoints: /payments/create, /payments/callback
+
+Events: payment.received, payout.completed
+
+Ledger Service
+
+Responsibilities: append-only immutable ledger of events (guarantees, payouts, exposures)
+
+Endpoints: /ledger/entries, /ledger/query
+
+Notifications Service
+
+Responsibilities: send SMS/WhatsApp/push/email reminders (mock provider)
+
+Endpoints: /notify/send
+
+Admin & Reporting Service
+
+Responsibilities: KPIs endpoints, reconciliation, audit logs
+
+Endpoints: /kpis, /audits
+
+Events / Topics (Kafka):
+
+kyc.completed, credit.approved, invoice.created, exposure.reserved, guarantee.activated, loan.requested, loan.approved, payment.received
+
+4) Data models (minimum viable schema)
+
+Provide DDL / Alembic migrations for:
+
+users (id, role, email, phone, created_at)
+
+retailers (user_id, pan, gst, bank_account, kyc_status)
+
+suppliers (user_id, biz_details, bank_account)
+
+credit_limits (retailer_id, limit_total, limit_available, assigned_at)
+
+invoices (invoice_id, supplier_id, retailer_id, amount, due_date, status, pod_url)
+
+exposures (exposure_id, invoice_id, amount_reserved, status)
+
+guarantee_events (id, invoice_id, payout_amount, status, created_at)
+
+loan_requests (id, invoice_id, fintech_id, amount, status)
+
+ledger_entries (id, event_type, payload json, created_at)
+
+5) UI wireframes / screens (deliver simple UIs)
+
+Retailer (mobile)
+
+Onboarding/KYC screen
+
+Dashboard: credit limit + available + next due
+
+Invoice list & pay button
+
+Notifications
+
+Supplier (web)
+
+Dashboard: pending invoices, exposures by retailer
+
+Create invoice form (select retailer, payment mode)
+
+Upload POD
+
+Settlement history
+
+Fintech (web)
+
+Loan request queue (approve/decline)
+
+EMI schedule & repayments
+
+Admin (web)
+
+KPIs: retailers onboarded, GMV, default rate, active exposures
+
+Manual KYC & credit override
+
+Reconciliation tools
+
+6) Non-functional requirements
+
+Security: TLS, AES-256 at rest for PII, JWT auth + RBAC, audit logs
+
+Availability: design for 99.9% (MVP target)
+
+Latency: sub-300ms for simple GETs; underwriting automated path < 30 minutes
+
+Scalability: stateless services, Kafka for decoupling, DB read replicas for analytics
+
+Observability: metrics, logs, tracing (OpenTelemetry)
+
+Data residency: store production data in India if possible (note for infra team)
+
+7) Testing & QA
+
+Unit tests (pytest) for each service
+
+Integration tests for event flows (invoice -> reserve -> activate)
+
+Contract tests (OpenAPI-based)
+
+E2E smoke test: onboarding -> invoice -> reserve -> due-day no-pay -> guarantee activation -> loan request
+
+8) Deliverables (what AI should produce)
+
+Repositories (one per microservice) with README, Dockerfile, tests and OpenAPI docs.
+
+Docker Compose for local dev and Helm charts / k8s manifests for staging.
+
+Postgres schema + Alembic migrations.
+
+React Native app (retailer) + React web dashboards (supplier, fintech, admin).
+
+Kafka topics setup and sample consumers/producers.
+
+GitHub Actions CI pipeline configured (lint, tests, build).
+
+Runbook: how to deploy to staging, how to run locally, how to swap mocks to real providers.
+
+Architecture & sequence diagrams (PNG/SVG).
+
+Smoke test script and acceptance checklist.
+
+9) Acceptance Criteria (must pass)
+
+Retailer can onboard, upload KYC, and receive a credit limit (mock scoring allowed).
+
+Supplier can create an invoice with payment_mode=platform_credit and the Guarantee Engine reserves the exposure and reduces retailer available limit.
+
+If retailer does not pay by due date (simulate), the Guarantee Engine activates guarantee, marks payout to supplier, and a loan request is created to Fintech Connector.
+
+Fintech Connector can mock-approve and return a repayment schedule; platform records status.
+
+Admin can view KPIs (active retailers, GMV, default rate).
+
+All endpoints have OpenAPI docs; unit & integration smoke tests pass.
+
+Code is containerized and deployable via provided k8s manifests.
+
+10) Additional instructions for AI builder
+
+Mock external integrations (KYC providers, bank statements, payment gateways, NBFC) with clearly labeled stubs that can be swapped later.
+
+Prioritize data integrity, traceability and auditability. Use ledger entries for all money-moving events.
+
+Provide clear docs: how to switch mocks to real providers, run migrations, and run locally (docker-compose).
+
+Keep UI simple and user-friendly; prioritize onboarding simplicity for retailers.

@@ -1,0 +1,93 @@
+Hi — thanks for the analysis and for calling out Replit constraints. I do not want a JavaScript monolith. Proceed with the Python microservices architecture described in my requirement. I understand Replit is not suitable for full production orchestration; that’s fine — build the system so it’s runnable locally via Docker Compose and deployable to Kubernetes/Helm for production.
+
+Please follow these exact instructions and deliverables.
+
+✅ Build approach (required)
+
+Primary architecture: Python microservices (FastAPI), event-driven (Kafka), Postgres, Redis, Dockerized, deployable to Kubernetes (Helm charts).
+
+Local dev + MVP runtime: Provide a robust docker-compose.yml that brings up all services (Postgres, Redis, Kafka/Zookeeper or Redpanda, each microservice) so reviewers can run end-to-end locally without Kubernetes.
+
+Production deployment: Provide Kubernetes manifests / Helm charts and README for deploying to a cloud cluster (EKS/GKE/AKS).
+
+Mocks: External integrations (KYC, bank statements, payment gateway, NBFC) must be implemented as swap-in mocks with clearly documented adapters so they can be replaced with real providers later.
+
+Do NOT deliver a JS monolith. Use JavaScript/React only for frontends (React Native for retailer mobile + React web dashboards). Backend must be Python microservices.
+
+🔧 Tech stack (as required)
+
+Backend services: Python 3.x + FastAPI (async)
+
+ORM: SQLAlchemy (async) + Alembic
+
+Event broker: Kafka (or Redpanda) via docker-compose for local
+
+Task queue: Celery or FastAPI background tasks for light jobs
+
+Cache: Redis
+
+DB: PostgreSQL
+
+Auth: OAuth2 / JWT with RBAC
+
+Frontend: React Native (retailer mobile) + React + Vite + Tailwind for dashboards
+
+Containerization: Docker; local compose + Helm charts for k8s
+
+Testing: pytest, httpx, contract tests
+
+Observability: skeleton for Prometheus, Grafana, Sentry integration (optional for MVP)
+
+📦 Deliverables (must include)
+
+Repositories (one per microservice + frontend) with README, Dockerfile, tests and OpenAPI docs.
+
+docker-compose.yml that can run the entire stack locally (all microservices + Postgres + Redis + Kafka/Redpanda + mock services).
+
+Helm charts / Kubernetes manifests for production deployment and a deployment README.
+
+Alembic migrations / Postgres schema and seed scripts (sample data).
+
+OpenAPI (Swagger) docs for every microservice; aggregated API gateway spec if applicable.
+
+React Native app (retailer) + React web dashboards (supplier, fintech, admin) — basic, usable UIs for demonstration.
+
+Mock adapters for KYC, bank statements, payments, NBFC; clearly located and documented.
+
+CI pipeline (GitHub Actions) with lint → tests → build → push images.
+
+Runbook: how to run locally (docker-compose), how to deploy to k8s, how to replace mocks with real providers.
+
+Smoke test scripts to simulate the full flow (onboard retailer → assign credit → create invoice → reserve → simulate non-payment → activate guarantee → request loan → fintech approve → repayment).
+
+Acceptance checklist (see below) and an estimated timeline (sprint plan) for the delivered work.
+
+⚙️ Local/runtime constraints you must respect
+
+docker-compose must launch all required infra (Postgres, Redis, Kafka/Redpanda, Zookeeper if needed) and the microservices; running one docker compose up --build should be able to run the end-to-end smoke test.
+
+If Kafka image is heavy or problematic, use Redpanda as drop-in alternative and document why.
+
+Keep resource usage practical for an average developer laptop (document resource expectations).
+
+✅ Acceptance Criteria (must pass)
+
+Onboard + KYC + Limit: Retailer can onboard, upload KYC (mock), and get a credit limit (mock scoring allowed).
+
+Invoice Reserve: Supplier can create an invoice with payment_mode=platform_credit; Guarantee Engine reserves exposure and reduces retailer available limit.
+
+Guarantee Activation: If retailer fails to pay by due date (simulate), Guarantee Engine activates the guarantee and pays supplier (mock payout).
+
+Loan Conversion: A loan request is created and sent to Fintech Connector; fintech mock can approve and return an EMI schedule; platform records repayment status.
+
+Ledger Entries: All money-moving events (reserve, activation, payout, loan conversion) are recorded in an append-only ledger table/service.
+
+APIs & Docs: All services expose OpenAPI docs; at least one integration test proves the main flow.
+
+Local Run: The entire stack runs via the provided docker-compose script and the smoke test runs end-to-end.
+
+Kubernetes Ready: Helm charts/k8s manifests exist and documented for cloud deployment.
+
+Security basics: JWT auth + role checks implemented; PII encrypted at rest in DB (or documented approach for encryption), TLS enabled in k8s manifests (self-signed is acceptable for staging).
+
+Code quality: tests, linting, and CI configured; README explains local setup.

@@ -1,0 +1,94 @@
+Core microservices & features (advanced)
+A. Auth & Access Control Service
+
+JWT + OAuth2 compliant
+
+Role based access (retailer, supplier, fintech, admin, auditor)
+
+Multi-tenant support (allow supplier groups / distribution networks)
+
+Invite & OTP-based onboarding flows
+
+Audit logs for all critical actions
+
+B. Ledger & Accounting Service (inspired by Khatabook/Vyapar features)
+
+Append-only ledger entries for every financial event (invoice created, payment recorded, guarantee reserved, guarantee paid, loan converted, repayment).
+
+Double-entry basics or simplified single-entry with audit trail — design to support double-entry later.
+
+GST-ready invoice templates (invoice number rules, HSN, tax breakdown) and export to Excel / JSON.
+
+Offline ledger write + sync support (API accepts batched uploads and resolves conflicts via timestamps).
+
+Export: CSV / Excel / JSON, and GST reports (GSTR-1 style exports, basic fields).
+
+Opening balance, closing balance, outstanding aging buckets (0-30,31-60,61-90,90+).
+
+C. Invoice & Billing Service
+
+Create/edit invoices (supports items, taxes, discounts, rounding).
+
+Mark invoice as platform_credit, cash, upi, bank_transfer.
+
+Upload/attach POD, receipt image (store metadata + S3/later).
+
+Invoice lifecycle: draft → issued → dispatched → due → paid → disputed → closed.
+
+Partial payments & reconciliation with multi-part receipts.
+
+Auto-generation and number sequencing (configurable per supplier).
+
+D. Credit & Guarantee Engine (core)
+
+Real-time reservation of exposure on invoice creation for platform_credit.
+
+Per-retailer credit limit, utilization tracking, and per-supplier exposure caps.
+
+Dynamic limit adjustments (rule-based; churn-in adaptive limit update API).
+
+Aging, delinquency detection, automated SLA based escalation.
+
+Guarantee activation workflow (automatic after due date + retries).
+
+Payout settlement logic: net payout calculation (deduct fees, commissions), settlement windows, reversal handling.
+
+Soft blocks / hard blocks on suppliers/retailers based on rules.
+
+E. Fintech Connector & Loan Workflows
+
+Create loan conversion requests with full payload (invoice, retailer profile, risk metadata).
+
+Accept/decline webhook endpoints for fintech partners.
+
+On approval: create EMI schedule, track repayments, update ledger and exposures.
+
+Support partial fintech coverage (fintech pays portion), co-financing scenarios.
+
+Idempotent request handling and retry logic.
+
+F. Payments & Reconciliation Service
+
+Integration points (mocked + adapter pattern) for UPI, bank transfer, payment gateways.
+
+Reconciliation engine that matches payment receipts to invoices (exact, fuzzy via amount/date).
+
+Batch reconciliation, manual reconciliation UI endpoints (admin API).
+
+Refunds and reversal workflows.
+
+G. Collections & Notifications Service
+
+Scheduled reminders (SMS/WhatsApp/Email) with retry policy (configurable cadence like 3,7,14 days).
+
+Collections workflows: automated reminders → fintech conversion request → call-center escalation trigger (webhook).
+
+Provide webhooks for downstream CRM/DSA partners.
+
+H. Inventory & Basic POS Integration (lightweight)
+
+Basic product catalog per supplier (SKU, HSN, selling price, purchase price).
+
+Stock adjustments via invoices and manual entries.
+
+Simple REST API for POS integrations to push sales and update stock (idempotent).
